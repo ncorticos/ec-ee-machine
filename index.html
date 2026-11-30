@@ -473,12 +473,12 @@ const DEF = (()=>{
   let g={};
   try{ g = Object.fromEntries(new URLSearchParams(location.search)); }catch(e){}
   const okL=["aula0","aula1","aula2","aula3","aula4","aula5","aula6","aula7","aula8","aula9"], okN=[20,30,40,50], okM=[30,25,20,15,10,5];
-  const n=parseInt(g.n||"20",10), m=parseInt(g.mins||"15",10);
+  const n=parseInt(g.n||"20",10), m=parseInt(g.mins||"20",10);
   return {
     lesson: okL.includes(g.lesson)?g.lesson:"aula0",
     lessonFixed: okL.includes(g.lesson), // a ?lesson= link fixes the lecture; a plain link lets students choose
     n: okN.includes(n)?n:20,
-    mins: okM.includes(m)?m:15,
+    mins: okM.includes(m)?m:20,
     group: ["architects","engineers","architecture","interiors"].includes(g.group)?g.group:"",
     mode: g.mode==="quiz"?"quiz":"proj",
     code: String(g.code||"").slice(0,40)
@@ -1031,7 +1031,7 @@ function renderResult(el){
         return `<p class="qtext" style="font-size:14px">${i+1}. ${esc(it.q)} <span class="pill ${ok?"ok":"bad"}">${ok?"✓":"✗"}</span></p>
         <p class="hint">${esc(t("yourA"))}: <b>${Q.ans[i]===undefined?esc(t("noAns")):LETTERS[Q.ans[i]]+" — "+esc(it.opts[Q.ans[i]])}</b><br>${esc(t("rightA"))}: <b>${LETTERS[it.correct]} — ${esc(it.opts[it.correct])}</b></p>`;
       }).join("")+`</div></div>`;
-  $("#r-again").onclick=()=>{ const nn=Q.n,mm=Q.mins||15,nm=Q.name||"",kg=Q.klass||""; Q=null; TAB="quiz"; renderTabs(); renderPage();
+  $("#r-again").onclick=()=>{ const nn=Q.n,mm=Q.mins||20,nm=Q.name||"",kg=Q.klass||""; Q=null; TAB="quiz"; renderTabs(); renderPage();
     requestAnimationFrame(()=>{ $("#c-n").value=nn; $("#c-min").value=mm; $("#c-name").value=nm; $("#c-klass").value=kg; startQuiz(); }); };
   $("#r-csv").onclick=()=>downloadCSV([resultRow()], "quiz-"+Q.id+".csv");
   $("#r-copy").onclick=()=>{
