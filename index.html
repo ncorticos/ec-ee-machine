@@ -335,7 +335,7 @@ pt:{
  lockB:"Definições", codeL:"Código", unlockedMsg:"Desbloqueado — volte a bloquear antes da aula.",
  wrongCode:"Código incorreto.", triesLeft:"tentativas restantes.",
  lockedMsg:"Bloqueado após códigos errados — tente dentro de", minShort:"min.",
- needId:"Indique o nome e o grupo para começar.", badName:"O nome não pode ser um link — escreva o seu nome.", bankNeed:"Escolha a aula para começar.", lessonClosed:"Esta aula está encerrada — escolha outra.",
+ needId:"Indique o nome e o grupo para começar.", triesUsed:"Já usou as duas tentativas desta aula. Fale com o professor.", secondTry:"Esta é a sua segunda e última tentativa desta aula: substitui a primeira, que deixa de contar.", secondBtn:"Fazer a segunda tentativa", badName:"O nome não pode ser um link — escreva o seu nome.", bankNeed:"Escolha a aula para começar.", lessonClosed:"Esta aula está encerrada — escolha outra.",
  calA:"Calendário Académico",
  reqRestart:"Pedir reinício", overT:"Tempo esgotado",
  overP:"O ciclo está bloqueado. Peça ao professor para desbloquear e reiniciar.",
@@ -406,7 +406,7 @@ en:{
  lockB:"Settings", codeL:"Code", unlockedMsg:"Unlocked — re-lock before class.",
  wrongCode:"Wrong code.", triesLeft:"attempts left.",
  lockedMsg:"Locked after wrong codes — retry in", minShort:"min.",
- needId:"Enter your name and group to start.", badName:"Name cannot be a link — type your name.", bankNeed:"Choose the lecture to start.", lessonClosed:"This lecture is closed — choose another.",
+ needId:"Enter your name and group to start.", triesUsed:"You have used both attempts for this lecture. Talk to your teacher.", secondTry:"This is your second and last attempt for this lecture: it replaces the first one, which no longer counts.", secondBtn:"Take the second attempt", badName:"Name cannot be a link — type your name.", bankNeed:"Choose the lecture to start.", lessonClosed:"This lecture is closed — choose another.",
  calA:"Academic Calendar",
  reqRestart:"Request restart", overT:"Time is up",
  overP:"The cycle is locked. Ask your teacher to unlock and restart it.",
@@ -666,18 +666,23 @@ function renderQuiz(){
     $("#c-codeok").onclick = tryCode;
     $("#c-code").onkeydown = e => { if(e.key==="Enter") tryCode(); };
     if(UNLOCKED){ $("#c-lockmsg").textContent=t("unlockedMsg"); }
-    $("#c-start").onclick = ()=>{
+    $("#c-start").onclick = async ()=>{
       const nm=$("#c-name").value.trim().replace(/\s+/g," "), kg=$("#c-klass").value;
       if(/^(https?:\/\/|www\.)/i.test(nm)){ $("#c-warn").textContent=t("badName"); $("#c-name").focus(); return; }
       if(!LESSON_SEL){ $("#c-warn").textContent=t("bankNeed"); return; }
       if(lessonBlocked(LESSON_SEL)){ $("#c-warn").textContent=t("lessonClosed"); return; }
       if(!nm || !kg){ $("#c-warn").textContent=t("needId"); return; }
       try{ localStorage.setItem("qm_name",nm); localStorage.setItem("qm_group",kg); }catch(e){}
-      const fresh = DEF.mode==="quiz" || !S || (S.done && S.lesson!==LESSON_SEL);
-      if(fresh && !confirm(t("leaveConfirm"))) return;
+      const fresh = DEF.mode==="quiz" || !S || S.done;
+      if(fresh){
+        const btn=$("#c-start"); btn.disabled=true;
+        const st=await triesState(LESSON_SEL, nm); btn.disabled=false;
+        if(st==="no"){ $("#c-warn").textContent=t("triesUsed"); return; }
+        if(!confirm((st==="second"?t("secondTry")+"\n\n":"")+t("leaveConfirm"))) return;
+      }
       if(DEF.mode==="quiz"){ startQuiz(); return; }
-      // an attempt in progress, or a finished one of the same lecture, is resumed (restart = teacher code)
-      if(!S || (S.done && S.lesson!==LESSON_SEL)) startSession(nm,kg);
+      // an attempt in progress is resumed; a finished one needs the second attempt (or the teacher code)
+      if(!S || S.done) startSession(nm,kg);
       TAB="proj"; renderTabs(); renderPage();
       window.scrollTo(0,0);
     };
@@ -1031,7 +1036,10 @@ function renderResult(el){
         return `<p class="qtext" style="font-size:14px">${i+1}. ${esc(it.q)} <span class="pill ${ok?"ok":"bad"}">${ok?"✓":"✗"}</span></p>
         <p class="hint">${esc(t("yourA"))}: <b>${Q.ans[i]===undefined?esc(t("noAns")):LETTERS[Q.ans[i]]+" — "+esc(it.opts[Q.ans[i]])}</b><br>${esc(t("rightA"))}: <b>${LETTERS[it.correct]} — ${esc(it.opts[it.correct])}</b></p>`;
       }).join("")+`</div></div>`;
-  $("#r-again").onclick=()=>{ const nn=Q.n,mm=Q.mins||20,nm=Q.name||"",kg=Q.klass||""; Q=null; TAB="quiz"; renderTabs(); renderPage();
+  $("#r-again").onclick=async ()=>{ const st=await triesState(Q.lesson, Q.name);
+    if(st==="no"){ $("#r-msg").textContent=t("triesUsed"); return; }
+    if(st==="second" && !confirm(t("secondTry"))) return;
+    const nn=Q.n,mm=Q.mins||20,nm=Q.name||"",kg=Q.klass||""; Q=null; TAB="quiz"; renderTabs(); renderPage();
     requestAnimationFrame(()=>{ $("#c-n").value=nn; $("#c-min").value=mm; $("#c-name").value=nm; $("#c-klass").value=kg; startQuiz(); }); };
   $("#r-csv").onclick=()=>downloadCSV([resultRow()], "quiz-"+Q.id+".csv");
   $("#r-copy").onclick=()=>{
@@ -1049,7 +1057,7 @@ function renderSendPanel(){ // quiz mode: status of the automatic send
 function resultPayload(code,A){ // A: attempt (quiz Q or projector S)
   A=A||Q;
   if(!A.uni) A.uni=UNI;
-  return {code, uni:A.uni, id:A.id, name:A.name, klass:A.klass, lesson:LESSON[LANG][A.lesson],
+  return {code, uni:A.uni, lk:A.lesson, id:A.id, name:A.name, klass:A.klass, lesson:LESSON[LANG][A.lesson],
     n:A.n, score:A.score, pct:+(A.score/A.n*100).toFixed(1), secs:A.secs,
     date:new Date().toISOString(),
     detail:A.items.map((it,i)=>`${it.src+1}:${A.ans[i]===undefined?"-":LETTERS[A.ans[i]]}${A.ans[i]===it.correct?"✓":"✗"}`).join(" ")+(A.leftPage?" [left page]":"")};
@@ -1062,11 +1070,23 @@ async function postAttempt(A){ // "" when stored, otherwise the reason to show
   const url=submitURL();
   try{
     const r=await toWorker(url, resultPayload(classCode(A.lesson), A));
-    if(r.ok){ try{localStorage.setItem("qa_sent_"+A.id,"1");}catch(e){} return ""; }
+    if(r.ok){ const j=await r.json().catch(()=>({})); if(j.try) A.try=j.try; try{localStorage.setItem("qa_sent_"+A.id,"1");}catch(e){} return ""; }
+    if(r.status===403){ const j=await r.clone().json().catch(()=>({})); if(j.error==="tries") return t("triesUsed"); }
     if(r.status===403) return `${t("codeRejected")} ${classCode(A.lesson)}`;
     const j=await r.json().catch(()=>({}));
     return `${t("srvFail")} (${r.status}${j.error?" "+j.error:""}${j.detail?": "+j.detail:""})`;
   }catch(e){ return await workerDiag(url); }
+}
+// Two attempts per lecture (the Worker keeps the count, by name): "no" = both used, "second" = last one,
+// "first" otherwise. An old Worker or no network gives "first": the Worker still decides when the result is sent.
+async function triesState(lk, nm){
+  if(UNLOCKED || !submitURL() || !nm) return "first";
+  try{
+    const r=await toWorker(submitURL(),{action:"tries", name:nm, lk});
+    const j=await r.json().catch(()=>null);
+    if(!r.ok || !j || !j.ok) return "first";
+    return j.used>=j.max ? "no" : j.used>0 ? "second" : "first";
+  }catch(e){ return "first"; }
 }
 function autoSend(A, redraw){ // A.send: "sending" | "fail" (A.sendMsg = reason); A.sent once stored
   if(!submitURL() || A.sent || A.send==="sending") return;
@@ -1188,6 +1208,7 @@ function renderProj(){
       <span class="ctl"><label>${esc(t("bank"))}</label><select id="p-lesson"${S?" disabled":""}>${lessonOptions(P.lesson)}</select><span class="pill idle">${BANK_YEAR}</span></span>
       ${S?"":`<button class="btn solid" id="p-new"${P.over?" disabled":""}>${esc(t("newQ"))}</button>`}
       ${ended?"":`<button class="btn" id="p-rev"${(P.pos<0||P.over)?" disabled":""}>${P.show?esc(t("hide")):esc(t("reveal"))}</button>`}
+      ${ended && S.sent && S.try===1 ? `<button class="btn solid" id="p-again">${esc(t("secondBtn"))}</button>` : ""}
       <button class="btn" id="p-reqb">${esc(t("reqRestart"))}</button>
       ${ended?"":`<span class="ptimer ${b}" id="p-timer">${fmtTime(rem)}</span>`}
       <span class="meta">${count}</span>
@@ -1225,6 +1246,12 @@ function renderProj(){
     if(r.style.display==="none"){ r.style.display="block"; }
     $("#p-reqmsg").textContent=t("needProf");
     const c=$("#p-code"); if(c) c.focus();
+  };
+  if($("#p-again")) $("#p-again").onclick=async ()=>{
+    const st=await triesState(S.lesson, S.name);
+    if(st==="no"){ $("#p-msg").textContent=t("triesUsed"); return; }
+    if(!confirm(t("secondTry")+"\n\n"+t("leaveConfirm"))) return;
+    LESSON_SEL=S.lesson; startSession(S.name,S.klass); renderProj(); window.scrollTo(0,0);
   };
   $("#p-reqb").onclick=()=>{
     const r=$("#p-req");

@@ -270,6 +270,7 @@ async function handle(req, env) {
   if (b && b.action === "translate") return translate(b, env);
   if (b && b.action === "results") return classResults(b, env);
   if (b && b.action === "names") return names(b, env);
+  if (b && b.action === "tries") return tries(b, env);
   if (b && b.action === "labstatus") return labStatus(b, env);
   if (b && (b.action === "labopen" || b.action === "labfile" || b.action === "labpoints")) {
     if (!env.TEACHER_CODE) return json({ ok: false, error: "code", detail: "TEACHER_CODE not set" }, 403);
@@ -311,6 +312,17 @@ async function handle(req, env) {
     uni: b.uni === "lisbon" || b.uni === "warsaw" ? b.uni : "",
   };
   if (!env.GITHUB_TOKEN || !env.REPO.includes("/")) return json({ ok: false, error: "setup" }, 500);
+  // Two attempts per student and lecture: the second replaces the first (moved to trash/).
+  const lk = String(b.lk || ""), key = whoKey(record.name);
+  let tr = null, old = [];
+  if (key && LK_RE.test(lk)) {
+    try { tr = await triesGet(env, key, lk); } catch { tr = null; }
+    if (tr && !tr.ids.includes(id)) {
+      if (tr.ids.length >= MAX_TRIES) return json({ ok: false, error: "tries", used: tr.ids.length, max: MAX_TRIES }, 403);
+      old = tr.ids.slice();
+    }
+    if (tr) record.try = (tr.ids.includes(id) ? tr.ids.indexOf(id) : tr.ids.length) + 1;
+  }
   const path = `results/${id}.json`;
   const headers = {
     Authorization: `Bearer ${env.GITHUB_TOKEN}`,
@@ -336,7 +348,11 @@ async function handle(req, env) {
   });
   // GitHub's status tells the teacher what to fix: 401 token, 403 permission, 404 repo name/access
   if (!put.ok) return json({ ok: false, error: "github", detail: String(put.status) }, 502);
-  return json({ ok: true, id });
+  if (tr && !tr.ids.includes(id)) {
+    await triesPut(env, key, lk, tr.ids.concat(id), tr.sha).catch(() => {});
+    for (const o of old) await moveResult({ id: o }, env, "results", "trash").catch(() => {}); // replaced attempt
+  }
+  return json({ ok: true, id, try: record.try });
 }
 
 // Teacher: delete one attempt file permanently (results/ or trash/). Gated by TEACHER_CODE above.
@@ -367,6 +383,35 @@ async function delResult(b, env, dir){
 }
 
 // Teacher: move an attempt between results/ and trash/ (PUT to the new path, then DELETE the old one).
+// Attempts per student and lecture: tries/<name>-<lecture>.json = {"ids":[...]} (Warsaw has no
+// student numbers, so the key is the name as typed, without accents, case or spacing).
+// A student has MAX_TRIES attempts per lecture; a new attempt replaces the previous one,
+// which is moved to trash/ (recoverable). To give a student one more attempt, delete their tries file.
+const MAX_TRIES = 2;
+const LK_RE = /^(aula\d{1,2}|exam)$/;
+const whoKey = nm => foldName(nm).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60);
+async function triesGet(env, key, lk) {
+  const r = await fetch(`${GH}/repos/${env.REPO}/contents/tries/${key}-${lk}.json`, { headers: ghHeaders(env) });
+  if (r.status === 404) return { ids: [] };
+  if (!r.ok) throw new Error("tries " + r.status);
+  const j = await r.json();
+  let d = {}; try { d = JSON.parse(b64decode(j.content)); } catch {}
+  return { ids: Array.isArray(d.ids) ? d.ids.filter(x => ID_RE.test(String(x))) : [], sha: j.sha };
+}
+async function triesPut(env, key, lk, ids, sha) {
+  const r = await fetch(`${GH}/repos/${env.REPO}/contents/tries/${key}-${lk}.json`, {
+    method: "PUT", headers: ghHeaders(env),
+    body: JSON.stringify({ message: `tries ${key} ${lk} ${ids.length}`, content: b64encode(JSON.stringify({ ids }, null, 2)), ...(sha ? { sha } : {}) }),
+  });
+  return r.ok;
+}
+// Student page: how many attempts of this lecture are used (asked before Proceed).
+async function tries(b, env) {
+  const key = whoKey(b.name), lk = String(b.lk || "");
+  if (!key || !LK_RE.test(lk)) return json({ ok: false, error: "shape" }, 400);
+  const t = await triesGet(env, key, lk);
+  return json({ ok: true, used: t.ids.length, max: MAX_TRIES });
+}
 async function moveResult(b, env, from, to){
   const id = String(b.id || "");
   if (!ID_RE.test(id)) return json({ ok: false, error: "shape" }, 400);
