@@ -472,7 +472,7 @@ let UNLOCKED = false;
 const DEF = (()=>{
   let g={};
   try{ g = Object.fromEntries(new URLSearchParams(location.search)); }catch(e){}
-  const okL=["aula0","aula1","aula2","aula3","aula4","aula5","aula6","aula7","aula8","aula9"], okN=[20,30,40,50], okM=[15,10,5];
+  const okL=["aula0","aula1","aula2","aula3","aula4","aula5","aula6","aula7","aula8","aula9"], okN=[20,30,40,50], okM=[30,25,20,15,10,5];
   const n=parseInt(g.n||"20",10), m=parseInt(g.mins||"15",10);
   return {
     lesson: okL.includes(g.lesson)?g.lesson:"aula0",
@@ -648,7 +648,7 @@ function renderQuiz(){
         <label class="chk"><input type="checkbox" id="c-sq" checked> ${esc(t("shufQ"))}</label>
         <label class="chk"><input type="checkbox" id="c-so" checked> ${esc(t("shufO"))}</label>
         <label class="chk"><input type="checkbox" id="c-ob" checked> ${esc(t("oneBy"))}</label>
-        <span class="ctl"><label>${esc(t("mins"))}</label><select id="c-min">${[15,10,5].map(v=>`<option value="${v}"${v===selM?" selected":""}>${v}</option>`).join("")}</select></span>
+        <span class="ctl"><label>${esc(t("mins"))}</label><select id="c-min">${[30,25,20,15,10,5].map(v=>`<option value="${v}"${v===selM?" selected":""}>${v}</option>`).join("")}</select></span>
         <button class="btn solid" id="c-start" disabled>${esc(t("start"))}</button>
         <button class="btn" id="c-lock" title="${esc(t("lockB"))}">${UNLOCKED?"🔓":"🔒"}</button>
         <span class="hint" id="c-warn"></span>
