@@ -270,6 +270,11 @@ async function handle(req, env) {
   if (b && b.action === "translate") return translate(b, env);
   if (b && b.action === "results") return classResults(b, env);
   if (b && b.action === "grade") return grade(b, env);
+  if (b && b.action === "gradesput") {
+    if (!env.TEACHER_CODE) return json({ ok: false, error: "code", detail: "TEACHER_CODE not set" }, 403);
+    if (b.code !== env.TEACHER_CODE) return json({ ok: false, error: "code" }, 403);
+    return gradesPut(b, env);
+  }
   if (b && b.action === "names") return names(b, env);
   if (b && b.action === "tries") return tries(b, env);
   if (b && b.action === "labstatus") return labStatus(b, env);
@@ -693,4 +698,31 @@ async function grade(b, env) {
   const T = gNum(s.theory), P = gNum(s.practical), F = gNum(s.final);
   const final = F !== null ? F : (T !== null && P !== null ? Math.round((T + P) / 2 * 100) / 100 : null);
   return json({ ok: true, num, name: String(s.name), theory: T, practical: P, final, scale: String(g.scale || "2-5") });
+}
+
+// Teacher: replace grades/grades.json with the rows of an uploaded sheet (checked here too).
+async function gradesPut(b, env) {
+  if (!env.GITHUB_TOKEN || !String(env.REPO).includes("/")) return json({ ok: false, error: "setup" }, 500);
+  const rows = Array.isArray(b.students) ? b.students : [];
+  if (!rows.length || rows.length > 600) return json({ ok: false, error: "rows" }, 400);
+  const inScale = v => v === null || (v >= 2 && v <= 5);
+  const students = [], bad = [];
+  rows.forEach((x, i) => {
+    const num = String((x && x.num) || "").replace(/\D/g, "").slice(0, 20), name = String((x && x.name) || "").replace(/\s+/g, " ").trim().slice(0, 100);
+    const theory = gNum(x && x.theory), practical = gNum(x && x.practical), fin = gNum(x && x.final);
+    if (!num || name.split(" ").length < 2 || !inScale(theory) || !inScale(practical) || !inScale(fin)) { bad.push(i + 1); return; }
+    const row = { num, name, theory, practical }; if (fin !== null) row.final = fin;
+    students.push(row);
+  });
+  if (bad.length) return json({ ok: false, error: "bad rows", detail: bad.slice(0, 20).join(", ") }, 400);
+  const path = `${GH}/repos/${env.REPO}/contents/grades/grades.json`;
+  let sha;
+  const cur = await fetch(path, { headers: ghHeaders(env) });
+  if (cur.ok) sha = (await cur.json()).sha;
+  const body = JSON.stringify({ scale: "2-5", published: new Date().toISOString(), students }, null, 1);
+  const put = await fetch(path, { method: "PUT", headers: ghHeaders(env),
+    body: JSON.stringify({ message: `grades: ${students.length} students published`, content: b64encode(body), ...(sha ? { sha } : {}) }) });
+  if (!put.ok) return json({ ok: false, error: "github", detail: String(put.status) }, 502);
+  GRADES = null; // the next lookup reads the new sheet
+  return json({ ok: true, n: students.length });
 }
