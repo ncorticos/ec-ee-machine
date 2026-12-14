@@ -688,10 +688,10 @@ const gNum = v => (v === null || v === undefined || v === "" || !Number.isFinite
 async function grade(b, env) {
   const num = String(b.num || "").replace(/\D/g, "").slice(0, 20);
   const words = foldName(b.name).replace(/[^a-z\s'-]/g, " ").split(" ").filter(Boolean);
-  if (!num || words.length < 2) return json({ ok: false, error: "shape" }, 400);
   if (!env.GITHUB_TOKEN || !String(env.REPO).includes("/")) return json({ ok: false, error: "setup" }, 500);
   const g = await gradesFile(env);
   if (g.none || !Array.isArray(g.students) || !g.students.length) return json({ ok: false, error: "none" });
+  if (!num || words.length < 2) return json({ ok: false, error: "shape" }, 400);
   // every typed word must be a whole word of the official name, and the number must be exact
   const s = g.students.find(x => String(x.num).replace(/\D/g, "") === num &&
     words.every(w => foldName(x.name).split(" ").includes(w)));
@@ -728,6 +728,36 @@ async function gradesPut(b, env) {
   return json({ ok: true, n: students.length });
 }
 
+// Students who already answered quizzes: distinct people from the stored attempts (the number when the attempt
+// has one, else the name), with the spelling used most often. Cached 5 minutes.
+let ATT = null, ATT_AT = 0;
+async function attemptStudents(env) {
+  if (ATT && Date.now() - ATT_AT < 5 * 60 * 1000) return ATT;
+  const [owner, name] = String(env.REPO).split("/");
+  const r = await fetch(`${GH}/graphql`, { method: "POST", headers: ghHeaders(env), body: JSON.stringify({
+    query: `query($o:String!,$n:String!){repository(owner:$o,name:$n){object(expression:"HEAD:results"){... on Tree{entries{name object{... on Blob{text}}}}}}}`,
+    variables: { o: owner, n: name } }) });
+  const j = await r.json();
+  if (!r.ok || j.errors || !j.data || !j.data.repository) throw new Error("attempts");
+  const entries = (j.data.repository.object && j.data.repository.object.entries) || [];
+  const people = new Map(); // key -> {num, counts: Map(name -> n)}
+  for (const e of entries) {
+    let o; try { o = e.name.endsWith(".json") && e.object && e.object.text ? JSON.parse(e.object.text) : null; } catch { o = null; }
+    if (!o) continue;
+    const nm = String(o.name || "").replace(/\s+/g, " ").trim(), num = String(o.num || "").replace(/\D/g, "");
+    if (nm.split(" ").length < 2 || !/\p{L}/u.test(nm) || /^(https?:\/\/|www\.)/i.test(nm) || o.num === "teacher") continue;
+    const key = num || foldName(nm), cur = people.get(key) || { num, counts: new Map() };
+    cur.counts.set(nm, (cur.counts.get(nm) || 0) + 1); people.set(key, cur);
+  }
+  ATT = [...people.values()].map(v => ({ num: v.num, name: [...v.counts.entries()].sort((a, b) => b[1] - a[1])[0][0] }))
+    .sort((a, b) => foldName(a.name).localeCompare(foldName(b.name)));
+  // a name without number that is only the beginning of a fuller one ("Bartosz J" next to "Bartosz Jesionkowski") is dropped
+  const keys = ATT.map(x => foldName(x.name));
+  ATT = ATT.filter((x, i) => x.num || !keys.some((k, j) => j !== i && k.length > keys[i].length && k.startsWith(keys[i])));
+  ATT_AT = Date.now();
+  return ATT;
+}
+
 // Name suggestions for "My final grade": names and numbers from the published sheet;
 // every typed word must start a word of the name (one letter is enough), or digits start the number. At most 8.
 async function gradeWho(b, env) {
@@ -736,6 +766,7 @@ async function gradeWho(b, env) {
   const g = await gradesFile(env);
   let list = [];
   if (!g.none && Array.isArray(g.students) && g.students.length) list = g.students.map(x => ({ num: String(x.num), name: String(x.name) }));
+  else { try { list = await attemptStudents(env); } catch { list = []; } } // before any sheet: the students who answered quizzes
   const hit = /^\d+$/.test(q) ? list.filter(x => x.num.startsWith(q))
     : list.filter(x => { const nw = foldName(x.name).split(" "); return words.every(w => nw.some(n => n.startsWith(w))); });
   hit.sort((a, b2) => foldName(a.name).localeCompare(foldName(b2.name)));
