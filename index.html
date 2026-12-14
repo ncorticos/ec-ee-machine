@@ -271,6 +271,11 @@ code.mono{background:var(--wash);border-color:var(--line2)}
 .sug{position:absolute;left:0;right:0;top:100%;z-index:30;margin:2px 0 0;padding:4px 0;list-style:none;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:260px;overflow:auto;min-width:220px}
 .sug li{padding:6px 10px;cursor:pointer;font-size:13px}
 .sug li:hover,.sug li[aria-selected="true"]{background:var(--wash,#f2f2f2)}
+.gsugwrap{position:relative;display:inline-block}
+#g-sug{position:absolute;left:0;top:100%;z-index:30;min-width:100%;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:280px;overflow:auto}
+#g-sug li{padding:6px 10px;cursor:pointer;white-space:nowrap;font-size:13px}
+#g-sug li span{color:var(--muted);font-family:var(--mono);margin-left:10px}
+#g-sug li:hover,#g-sug li[aria-selected="true"]{background:var(--wash,#f2f2f2)}
 </style>
 </head>
 <body>
@@ -295,7 +300,7 @@ code.mono{background:var(--wash);border-color:var(--line2)}
   <section class="page" id="pg-bank"></section>
   <section class="page" id="pg-res"></section>
   <section class="page" id="pg-lab"></section>
-  <footer><span data-t="foot">Bank extracted from lectures L.00–L.09 · each attempt shuffles questions and options · single file, works offline and on GitHub Pages.</span> · <span class="meta" title="Version · release date and time (Lisbon)">v1.35.0 · 2026-12-14</span></footer>
+  <footer><span data-t="foot">Bank extracted from lectures L.00–L.09 · each attempt shuffles questions and options · single file, works offline and on GitHub Pages.</span> · <span class="meta" title="Version · release date and time (Lisbon)">v1.36.0 · 2026-12-14</span></footer>
 </main>
 <script>
 "use strict";
@@ -321,7 +326,7 @@ pt:{
  exhausted:"Banco esgotado — ciclo reiniciado e baralhado.",
  bankH:"Banco de perguntas", bankP:"Consulta e verificação pelo docente. A coluna «Certa» indica a opção correta no banco original.",
  search:"Pesquisar…", thN:"#", thQ:"Pergunta", thC:"Certa",
- resH:"Resultados (neste dispositivo)", resP:"Histórico guardado localmente.", grH:"A minha nota final", grP:"Escreva o seu nome e o seu número de aluno: aparece só a sua nota.", grName:"Nome", grNum:"N.º de aluno", grGo:"Ver a minha nota", grTheory:"Componente teórica", grPractical:"Componente prática", grFinal:"Nota final", grNone:"As notas ainda não foram publicadas.", grNoMatch:"Nome e número não correspondem a nenhum aluno. Confirme o nome completo e o número.", grNeed:"Escreva o nome (pelo menos nome e apelido) e o número de aluno.", grFinalNote:"50% teórica + 50% prática", gpH:"Publicar notas finais", gpP:"Escolha o Excel ou CSV com as colunas número, nome, teórica e prática (final é opcional). Confirme a pré-visualização e publique: substitui as notas anteriores. Cada aluno vê só a sua, com nome e número.", gpFile:"Folha de notas", gpTpl:"Descarregar modelo (CSV)", gpGo:"Publicar", gpRows:"alunos", gpCols:"Não encontrei as colunas número, nome, teórica e prática na primeira linha.", gpBad:"Linhas com problemas (número, nome com nome e apelido, notas na escala):", gpDone:"notas publicadas.", gpRead:"Não consegui ler o ficheiro.", grPending:"por lançar",
+ resH:"Resultados (neste dispositivo)", resP:"Histórico guardado localmente.", grH:"A minha nota final", grP:"Escreva as primeiras letras do seu nome e escolha-o na lista: o número preenche-se e aparece a sua nota.", grName:"Nome", grNum:"N.º de aluno", grGo:"Ver a minha nota", grTheory:"Componente teórica", grPractical:"Componente prática", grFinal:"Nota final", grNone:"As notas ainda não foram publicadas.", grNoMatch:"Nome e número não correspondem a nenhum aluno. Confirme o nome completo e o número.", grNeed:"Escreva o nome (pelo menos nome e apelido) e o número de aluno.", grFinalNote:"50% teórica + 50% prática", gpH:"Publicar notas finais", gpP:"Escolha o Excel ou CSV com as colunas número, nome, teórica e prática (final é opcional). Confirme a pré-visualização e publique: substitui as notas anteriores. Cada aluno vê só a sua, com nome e número.", gpFile:"Folha de notas", gpTpl:"Descarregar modelo (CSV)", gpGo:"Publicar", gpRows:"alunos", gpCols:"Não encontrei as colunas número, nome, teórica e prática na primeira linha.", gpBad:"Linhas com problemas (número, nome com nome e apelido, notas na escala):", gpDone:"notas publicadas.", gpRead:"Não consegui ler o ficheiro.", grPending:"por lançar",
  thDate:"Data", thName:"Nome", thScore:"Nota", thT:"Tempo", thAtt:"Tentativa",
  expAll:"Exportar tudo (CSV)", clear:"Apagar histórico", empty:"Sem tentativas ainda.",
  timeout:"Tempo esgotado — questionário terminado automaticamente.",
@@ -392,7 +397,7 @@ en:{
  exhausted:"Bank exhausted — cycle restarted and reshuffled.",
  bankH:"Question bank", bankP:"For teacher checking. The “Correct” column shows the right option in the source bank.",
  search:"Search…", thN:"#", thQ:"Question", thC:"Correct",
- resH:"Results (this device)", resP:"History stored locally.", grH:"My final grade", grP:"Type your name and your student number: only your own grade is shown.", grName:"Name", grNum:"Student number", grGo:"Show my grade", grTheory:"Theoretical component", grPractical:"Practical component", grFinal:"Final grade", grNone:"The grades have not been published yet.", grNoMatch:"Name and number do not match any student. Check your full name and number.", grNeed:"Type your name (at least first name and surname) and your student number.", grFinalNote:"50% theoretical + 50% practical", gpH:"Publish final grades", gpP:"Choose the Excel or CSV with columns number, name, theory and practical (final is optional). Check the preview and publish: it replaces the previous grades. Each student sees only their own, with name and number.", gpFile:"Grade sheet", gpTpl:"Download template (CSV)", gpGo:"Publish", gpRows:"students", gpCols:"Could not find the columns number, name, theory and practical in the first row.", gpBad:"Rows with problems (number, first name and surname, grades within the scale):", gpDone:"grades published.", gpRead:"Could not read the file.", grPending:"not yet graded",
+ resH:"Results (this device)", resP:"History stored locally.", grH:"My final grade", grP:"Type the first letters of your name and pick it from the list: your number fills in and your grade appears.", grName:"Name", grNum:"Student number", grGo:"Show my grade", grTheory:"Theoretical component", grPractical:"Practical component", grFinal:"Final grade", grNone:"The grades have not been published yet.", grNoMatch:"Name and number do not match any student. Check your full name and number.", grNeed:"Type your name (at least first name and surname) and your student number.", grFinalNote:"50% theoretical + 50% practical", gpH:"Publish final grades", gpP:"Choose the Excel or CSV with columns number, name, theory and practical (final is optional). Check the preview and publish: it replaces the previous grades. Each student sees only their own, with name and number.", gpFile:"Grade sheet", gpTpl:"Download template (CSV)", gpGo:"Publish", gpRows:"students", gpCols:"Could not find the columns number, name, theory and practical in the first row.", gpBad:"Rows with problems (number, first name and surname, grades within the scale):", gpDone:"grades published.", gpRead:"Could not read the file.", grPending:"not yet graded",
  thDate:"Date", thName:"Name", thScore:"Score", thT:"Time", thAtt:"Attempt",
  expAll:"Export all (CSV)", clear:"Clear history", empty:"No attempts yet.",
  timeout:"Time is up — quiz finished automatically.",
@@ -1562,7 +1567,27 @@ function gradeBind(){
     go.disabled=false;
   };
   go.onclick=ask;
-  [nmI,nuI].forEach(i=>i.onkeydown=e=>{ if(e.key==="Enter") ask(); });
+  // suggestions (as in the quiz Name box): one letter lists the students, a pick fills name and number and shows the grade
+  const ul=$("#g-sug"); let timer=0, seq=0, items=[], cur=-1;
+  const close=()=>{ ul.hidden=true; ul.innerHTML=""; items=[]; cur=-1; nmI.setAttribute("aria-expanded","false"); };
+  const choose=x=>{ nmI.value=x.name; nuI.value=x.num; close(); ask(); };
+  const show=list=>{ items=list; cur=-1; if(!list.length){ close(); return; }
+    ul.innerHTML=list.map((x,i)=>`<li role="option" id="g-sug-${i}" data-i="${i}">${esc(x.name)}<span>${esc(x.num)}</span></li>`).join("");
+    ul.hidden=false; nmI.setAttribute("aria-expanded","true");
+    ul.querySelectorAll("li").forEach(li=>li.onmousedown=e=>{ e.preventDefault(); choose(items[+li.dataset.i]); }); };
+  const suggest=q=>{ clearTimeout(timer); const my=++seq; q=q.trim(); if(!q || !submitURL()){ close(); return; }
+    timer=setTimeout(async()=>{ try{ const r=await toWorker(submitURL(),{action:"gradewho",q}); const j=await r.json().catch(()=>({}));
+      if(my===seq) show(r.ok&&j.ok&&Array.isArray(j.list)?j.list:[]); }catch(e){ if(my===seq) close(); } },200); };
+  nmI.addEventListener("input",()=>suggest(nmI.value));
+  nuI.addEventListener("input",()=>{ if(nuI.value.length>=3) suggest(nuI.value); });
+  const keys=e=>{
+    if(!ul.hidden && items.length && (e.key==="ArrowDown"||e.key==="ArrowUp")){ e.preventDefault(); cur=(cur+(e.key==="ArrowDown"?1:-1)+items.length)%items.length;
+      ul.querySelectorAll("li").forEach((li,i)=>li.setAttribute("aria-selected",String(i===cur))); nmI.setAttribute("aria-activedescendant","g-sug-"+cur); return; }
+    if(e.key==="Escape"){ close(); return; }
+    if(e.key==="Enter"){ e.preventDefault(); if(!ul.hidden && cur>=0) choose(items[cur]); else { close(); ask(); } }
+  };
+  nmI.onkeydown=keys; nuI.onkeydown=keys;
+  [nmI,nuI].forEach(i=>i.addEventListener("blur",()=>setTimeout(close,150)));
 }
 /* Teacher: publish the final grades from an Excel/CSV (SheetJS, loaded only when a file is chosen). */
 const GP_SCALE = [2, 5];
@@ -1616,7 +1641,7 @@ function renderRes(){
   el.innerHTML=`
     <div class="panel" id="g-panel"><div class="panel-head"><div class="panel-title"><h3>${esc(t("grH"))}</h3><p>${esc(t("grP"))}</p></div></div>
       <div class="panel-body"><div class="controls" style="margin:0">
-        <span class="ctl"><label>${esc(t("grName"))}</label><input type="text" id="g-name" autocomplete="off" autocapitalize="words" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" style="width:220px"></span>
+        <span class="ctl"><label>${esc(t("grName"))}</label><span class="gsugwrap"><input type="text" id="g-name" autocomplete="off" autocapitalize="words" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" style="width:220px" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="g-sug"><ul id="g-sug" class="sug" role="listbox" hidden></ul></span></span>
         <span class="ctl"><label>${esc(t("grNum"))}</label><input type="text" id="g-num" inputmode="numeric" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" style="width:120px"></span>
         <button class="btn solid" id="g-go">${esc(t("grGo"))}</button>
         <span class="hint" id="g-msg"></span></div><div id="g-out"></div></div></div>
