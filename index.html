@@ -271,10 +271,12 @@ code.mono{background:var(--wash);border-color:var(--line2)}
 .sug{position:absolute;left:0;right:0;top:100%;z-index:30;margin:2px 0 0;padding:4px 0;list-style:none;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.12);max-height:260px;overflow:auto;min-width:220px}
 .sug li{padding:6px 10px;cursor:pointer;font-size:13px}
 .sug li:hover,.sug li[aria-selected="true"]{background:var(--wash,#f2f2f2)}
+#g-panel{overflow:visible}
+#g-panel .panel-head{border-radius:6px 6px 0 0}
 .gsugwrap{position:relative;display:inline-block}
-#g-sug{position:absolute;left:0;top:100%;z-index:30;min-width:100%;margin:4px 0 0;padding:4px 0;list-style:none;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:280px;overflow:auto}
-#g-sug li{padding:6px 10px;cursor:pointer;white-space:nowrap;font-size:13px}
-#g-sug li span{color:var(--muted);font-family:var(--mono);margin-left:10px}
+#g-sug{position:absolute;left:0;top:100%;z-index:30;min-width:100%;width:max-content;max-width:min(92vw,560px);margin:4px 0 0;padding:4px 0;list-style:none;background:var(--panel,#fff);border:1px solid var(--line,#ccc);border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-height:280px;overflow:auto}
+#g-sug li{padding:6px 10px;cursor:pointer;font-size:13px;display:flex;justify-content:space-between;gap:14px}
+#g-sug li span{color:var(--muted);font-family:var(--mono);flex:0 0 auto}
 #g-sug li:hover,#g-sug li[aria-selected="true"]{background:var(--wash,#f2f2f2)}
 </style>
 </head>
@@ -300,7 +302,7 @@ code.mono{background:var(--wash);border-color:var(--line2)}
   <section class="page" id="pg-bank"></section>
   <section class="page" id="pg-res"></section>
   <section class="page" id="pg-lab"></section>
-  <footer><span data-t="foot">Bank extracted from lectures L.00–L.09 · each attempt shuffles questions and options · single file, works offline and on GitHub Pages.</span> · <span class="meta" title="Version · release date and time (Lisbon)">v1.37.0 · 2026-12-14</span></footer>
+  <footer><span data-t="foot">Bank extracted from lectures L.00–L.09 · each attempt shuffles questions and options · single file, works offline and on GitHub Pages.</span> · <span class="meta" title="Version · release date and time (Lisbon)">v1.37.1 · 2026-12-14</span></footer>
 </main>
 <script>
 "use strict";
