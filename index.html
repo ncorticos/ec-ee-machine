@@ -295,7 +295,7 @@ code.mono{background:var(--wash);border-color:var(--line2)}
   <section class="page" id="pg-bank"></section>
   <section class="page" id="pg-res"></section>
   <section class="page" id="pg-lab"></section>
-  <footer><span data-t="foot">Bank extracted from lectures L.00–L.09 · each attempt shuffles questions and options · single file, works offline and on GitHub Pages.</span> · <span class="meta" title="Version · release date and time (Lisbon)">v1.33.0 · 2026-11-27</span></footer>
+  <footer><span data-t="foot">Bank extracted from lectures L.00–L.09 · each attempt shuffles questions and options · single file, works offline and on GitHub Pages.</span> · <span class="meta" title="Version · release date and time (Lisbon)">v1.34.0 · 2026-12-14</span></footer>
 </main>
 <script>
 "use strict";
@@ -321,7 +321,7 @@ pt:{
  exhausted:"Banco esgotado — ciclo reiniciado e baralhado.",
  bankH:"Banco de perguntas", bankP:"Consulta e verificação pelo docente. A coluna «Certa» indica a opção correta no banco original.",
  search:"Pesquisar…", thN:"#", thQ:"Pergunta", thC:"Certa",
- resH:"Resultados (neste dispositivo)", resP:"Histórico guardado localmente — exporte para CSV como num Google Form.",
+ resH:"Resultados (neste dispositivo)", resP:"Histórico guardado localmente.", grH:"A minha nota final", grP:"Escreva o seu nome e o seu número de aluno: aparece só a sua nota.", grName:"Nome", grNum:"N.º de aluno", grGo:"Ver a minha nota", grTheory:"Componente teórica", grPractical:"Componente prática", grFinal:"Nota final", grNone:"As notas ainda não foram publicadas.", grNoMatch:"Nome e número não correspondem a nenhum aluno. Confirme o nome completo e o número.", grNeed:"Escreva o nome (pelo menos nome e apelido) e o número de aluno.", grFinalNote:"50% teórica + 50% prática", grPending:"por lançar",
  thDate:"Data", thName:"Nome", thScore:"Nota", thT:"Tempo", thAtt:"Tentativa",
  expAll:"Exportar tudo (CSV)", clear:"Apagar histórico", empty:"Sem tentativas ainda.",
  timeout:"Tempo esgotado — questionário terminado automaticamente.",
@@ -392,7 +392,7 @@ en:{
  exhausted:"Bank exhausted — cycle restarted and reshuffled.",
  bankH:"Question bank", bankP:"For teacher checking. The “Correct” column shows the right option in the source bank.",
  search:"Search…", thN:"#", thQ:"Question", thC:"Correct",
- resH:"Results (this device)", resP:"History stored locally — export to CSV as with a Google Form.",
+ resH:"Results (this device)", resP:"History stored locally.", grH:"My final grade", grP:"Type your name and your student number: only your own grade is shown.", grName:"Name", grNum:"Student number", grGo:"Show my grade", grTheory:"Theoretical component", grPractical:"Practical component", grFinal:"Final grade", grNone:"The grades have not been published yet.", grNoMatch:"Name and number do not match any student. Check your full name and number.", grNeed:"Type your name (at least first name and surname) and your student number.", grFinalNote:"50% theoretical + 50% practical", grPending:"not yet graded",
  thDate:"Date", thName:"Name", thScore:"Score", thT:"Time", thAtt:"Attempt",
  expAll:"Export all (CSV)", clear:"Clear history", empty:"No attempts yet.",
  timeout:"Time is up — quiz finished automatically.",
@@ -1532,10 +1532,48 @@ function downloadCSV(rows, fname, withClass){
   const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=fname;
   document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href); a.remove();},500);
 }
+/* My final grade: the Worker returns one student's row only when name and number both match. */
+const SCALE_MAX = {"0-20":20,"2-5":5};
+function fmtGrade(v, scale){ if(v===null||v===undefined) return null; return scale==="0-20" ? (Math.round(v*10)/10).toFixed(1).replace(/\.0$/,"") : (Math.round(v*100)/100).toFixed(2).replace(/0$/,"").replace(/\.0$/,""); }
+function gradeBind(){
+  const go=$("#g-go"); if(!go) return;
+  const nmI=$("#g-name"), nuI=$("#g-num"), msg=$("#g-msg"), out=$("#g-out");
+  nuI.oninput=()=>{ nuI.value=nuI.value.replace(/\D/g,"").slice(0,12); };
+  const ask=async()=>{
+    const name=nmI.value.trim().replace(/\s+/g," "), num=nuI.value.trim();
+    out.innerHTML="";
+    if(name.split(" ").length<2 || !num){ msg.textContent=t("grNeed"); return; }
+    const url=submitURL(); if(!url){ msg.textContent=t("trNeedURL"); return; }
+    go.disabled=true; msg.textContent=t("clsBusy");
+    try{
+      const r=await toWorker(url,{action:"grade",name,num}); const j=await r.json().catch(()=>({}));
+      if(r.ok && j.ok){
+        msg.textContent="";
+        const sc=j.scale||"2-5", mx=SCALE_MAX[sc]||"", cell=v=>{ const f=fmtGrade(v,sc); return f===null?`<span class="meta">${esc(t("grPending"))}</span>`:`<b>${esc(f)}</b>${mx?` <span class="meta">/ ${mx}</span>`:""}`; };
+        out.innerHTML=`<div class="tbl-scroll"><table class="data" style="margin-top:12px"><tbody>
+          <tr><th>${esc(t("grNum"))}</th><td style="font-family:var(--mono)">${esc(j.num)}</td></tr>
+          <tr><th>${esc(t("grName"))}</th><td>${esc(j.name)}</td></tr>
+          <tr><th>${esc(t("grTheory"))}</th><td class="num">${cell(j.theory)}</td></tr>
+          <tr><th>${esc(t("grPractical"))}</th><td class="num">${cell(j.practical)}</td></tr>
+          <tr><th>${esc(t("grFinal"))}<br><span class="meta">${esc(t("grFinalNote"))}</span></th><td class="num" style="font-size:1.15em">${cell(j.final)}</td></tr>
+        </tbody></table></div>`;
+      } else msg.textContent = j.error==="none" ? t("grNone") : j.error==="nomatch" ? t("grNoMatch") : j.error==="shape" ? t("grNeed") : `${t("clsFail")} (${r.status}${j.error?" "+j.error:""})`;
+    }catch(e){ msg.textContent=await workerDiag(url); }
+    go.disabled=false;
+  };
+  go.onclick=ask;
+  [nmI,nuI].forEach(i=>i.onkeydown=e=>{ if(e.key==="Enter") ask(); });
+}
 function renderRes(){
   const el=$("#pg-res"), LAB=KIND==="lab"; // LAB: only submissions and points (quiz results stay under Theoretical)
   const all=LAB ? [] : loadRes().slice().reverse();
   el.innerHTML=`
+    <div class="panel" id="g-panel"><div class="panel-head"><div class="panel-title"><h3>${esc(t("grH"))}</h3><p>${esc(t("grP"))}</p></div></div>
+      <div class="panel-body"><div class="controls" style="margin:0">
+        <span class="ctl"><label>${esc(t("grName"))}</label><input type="text" id="g-name" autocomplete="off" autocapitalize="words" spellcheck="false" data-1p-ignore data-lpignore="true" data-form-type="other" style="width:220px"></span>
+        <span class="ctl"><label>${esc(t("grNum"))}</label><input type="text" id="g-num" inputmode="numeric" autocomplete="off" data-1p-ignore data-lpignore="true" data-form-type="other" style="width:120px"></span>
+        <button class="btn solid" id="g-go">${esc(t("grGo"))}</button>
+        <span class="hint" id="g-msg"></span></div><div id="g-out"></div></div></div>
     <div class="pagehead"><h2>${esc(t(LAB?"labResH":"resH"))}</h2><p>${esc(t(LAB?"labResP":"resP"))}</p></div>
     <div class="controls">
       ${LAB?"":`<button class="btn solid" id="e-all"${all.length&&UNLOCKED?"":" disabled"}>${esc(t("expAll"))}</button>
@@ -1562,6 +1600,7 @@ function renderRes(){
       <thead><tr><th>${esc(t("thDate"))}</th><th>${esc(t("klass"))}</th><th>${esc(t("thAtt"))}</th><th class="num">${esc(t("thScore"))}</th><th class="num">${esc(t("thPts"))}</th><th class="num">${esc(t("thT"))}</th></tr></thead>
       <tbody>${all.map(r=>`<tr><td style="font-family:var(--mono)">${esc(fmtLocal(r.date))}</td><td>${esc(grpLabel(r.klass)||"—")}<br><span class="meta">${esc(r.lesson)}</span></td><td style="font-family:var(--mono)">${esc(r.id)}</td><td class="num">${r.score}/${r.n} · ${r.pct}%</td><td class="num"><b>${fmtPts(pts(r.score,r.n))}</b></td><td class="num">${fmtTime(r.secs)}</td></tr>`).join("")}</tbody>
     </table></div></div>`:`<p class="hint">${esc(t("empty"))}</p>`);
+  gradeBind();
   $("#e-url").value=submitURL();
   if(!UNLOCKED){ $("#e-url").disabled=true; $("#e-save").disabled=true; }
   $("#e-save").onclick=()=>{ try{localStorage.setItem("qa_submit",$("#e-url").value.trim());}catch(e){} $("#e-msg").textContent=t("submitSaved"); };
