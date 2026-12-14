@@ -270,6 +270,7 @@ async function handle(req, env) {
   if (b && b.action === "translate") return translate(b, env);
   if (b && b.action === "results") return classResults(b, env);
   if (b && b.action === "grade") return grade(b, env);
+  if (b && b.action === "gradewho") return gradeWho(b, env);
   if (b && b.action === "gradesput") {
     if (!env.TEACHER_CODE) return json({ ok: false, error: "code", detail: "TEACHER_CODE not set" }, 403);
     if (b.code !== env.TEACHER_CODE) return json({ ok: false, error: "code" }, 403);
@@ -725,4 +726,18 @@ async function gradesPut(b, env) {
   if (!put.ok) return json({ ok: false, error: "github", detail: String(put.status) }, 502);
   GRADES = null; // the next lookup reads the new sheet
   return json({ ok: true, n: students.length });
+}
+
+// Name suggestions for "My final grade": names and numbers from the published sheet;
+// every typed word must start a word of the name (one letter is enough), or digits start the number. At most 8.
+async function gradeWho(b, env) {
+  const q = foldName(b.q).slice(0, 60), words = q.split(" ").filter(Boolean);
+  if (!words.length || !env.GITHUB_TOKEN || !String(env.REPO).includes("/")) return json({ ok: true, list: [] });
+  const g = await gradesFile(env);
+  let list = [];
+  if (!g.none && Array.isArray(g.students) && g.students.length) list = g.students.map(x => ({ num: String(x.num), name: String(x.name) }));
+  const hit = /^\d+$/.test(q) ? list.filter(x => x.num.startsWith(q))
+    : list.filter(x => { const nw = foldName(x.name).split(" "); return words.every(w => nw.some(n => n.startsWith(w))); });
+  hit.sort((a, b2) => foldName(a.name).localeCompare(foldName(b2.name)));
+  return json({ ok: true, list: hit.slice(0, 8) });
 }
