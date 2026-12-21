@@ -141,7 +141,7 @@ const parseRecord = (text) => { try { return pickRecord(JSON.parse(text)); } cat
 /* ---------- names already used (Warsaw): suggestions for the Name box ---------- */
 // Learned from the attempts stored in results/: each student picks the same spelling next time.
 let NAMES = null, NAMES_AT = 0;
-const foldName = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+const foldName = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/gi, "l").toLowerCase().replace(/\s+/g, " ").trim();
 async function knownNames(env) {
   if (NAMES && Date.now() - NAMES_AT < 5 * 60 * 1000) return NAMES;
   const [owner, name] = String(env.REPO).split("/");
@@ -691,14 +691,20 @@ async function grade(b, env) {
   if (!env.GITHUB_TOKEN || !String(env.REPO).includes("/")) return json({ ok: false, error: "setup" }, 500);
   const g = await gradesFile(env);
   if (g.none || !Array.isArray(g.students) || !g.students.length) return json({ ok: false, error: "none" });
-  if (!num || words.length < 2) return json({ ok: false, error: "shape" }, 400);
-  // every typed word must be a whole word of the official name, and the number must be exact
-  const s = g.students.find(x => String(x.num).replace(/\D/g, "") === num &&
-    words.every(w => foldName(x.name).split(" ").includes(w)));
+  const digits = x => String(x.num || "").replace(/\D/g, "");
+  if (words.length < 2 || (!num && g.students.every(digits))) return json({ ok: false, error: "shape" }, 400);
+  // a row with a student number needs that number and every typed word as a whole word of the official name;
+  // a row without a number (no student number on file) needs the full official name, as picked from the list
+  const s = g.students.find(x => digits(x) ? digits(x) === num && words.every(w => foldName(x.name).split(" ").includes(w))
+    : foldName(x.name) === words.join(" "));
   if (!s) return json({ ok: false, error: "nomatch" });
+  const wt = g.weights && gNum(g.weights.theory) !== null && gNum(g.weights.practical) !== null
+    ? { theory: gNum(g.weights.theory), practical: gNum(g.weights.practical) } : { theory: 0.5, practical: 0.5 };
   const T = gNum(s.theory), P = gNum(s.practical), F = gNum(s.final);
-  const final = F !== null ? F : (T !== null && P !== null ? Math.round((T + P) / 2 * 100) / 100 : null);
-  return json({ ok: true, num, name: String(s.name), theory: T, practical: P, final, scale: String(g.scale || "2-5") });
+  const final = F !== null ? F : (T !== null && P !== null ? Math.round((wt.theory * T + wt.practical * P) * 100) / 100 : null);
+  const tests = (Array.isArray(s.tests) ? s.tests : []).slice(0, 40).map(t => ({ label: String((t && t.label) || "").slice(0, 80), value: gNum(t && t.value) })).filter(t => t.label);
+  const lb = g.labels && typeof g.labels === "object" ? { theory: String(g.labels.theory || "").slice(0, 40), practical: String(g.labels.practical || "").slice(0, 40) } : null;
+  return json({ ok: true, num: digits(s), name: String(s.name), theory: T, practical: P, final, scale: String(g.scale || "2-5"), weights: wt, labels: lb, tests });
 }
 
 // Teacher: replace grades/grades.json with the rows of an uploaded sheet (checked here too).
