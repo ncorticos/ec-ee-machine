@@ -141,7 +141,7 @@ const parseRecord = (text) => { try { return pickRecord(JSON.parse(text)); } cat
 /* ---------- names already used (Warsaw): suggestions for the Name box ---------- */
 // Learned from the attempts stored in results/: each student picks the same spelling next time.
 let NAMES = null, NAMES_AT = 0;
-const foldName = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/gi, "l").toLowerCase().replace(/\s+/g, " ").trim();
+const foldName = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[ßøłđðæœıþ]/g, c => ({ "ß": "ss", "ø": "o", "ł": "l", "đ": "d", "ð": "d", "æ": "ae", "œ": "oe", "ı": "i", "þ": "th" })[c]).replace(/\s+/g, " ").trim();
 async function knownNames(env) {
   if (NAMES && Date.now() - NAMES_AT < 5 * 60 * 1000) return NAMES;
   const [owner, name] = String(env.REPO).split("/");
